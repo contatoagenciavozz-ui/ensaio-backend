@@ -52,7 +52,13 @@ jobs: dict = {}
 
 @app.get("/")
 def health_check():
-    return {"status": "ok", "service": "ensaio-api"}
+    # "regras" mostra quais regras de gestos o servidor carregou (serve para conferir se a última publicação entrou no ar)
+    try:
+        from app import gestos as g
+        regras = {"ok_tip": g.OK_TIP_DIST, "ok_quadros": g.MIN_SAMPLES_BY.get("ok"), "pulsos_afastados": g.WRISTS_APART_OFENSIVO}
+    except Exception as e:
+        regras = {"erro": str(e)}
+    return {"status": "ok", "service": "ensaio-api", "regras": regras}
 
 
 def process_video(job_id: str, tmp_path: str, filename: str):
