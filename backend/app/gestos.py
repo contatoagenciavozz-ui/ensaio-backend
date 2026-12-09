@@ -35,7 +35,7 @@ SINGLE_HAND = ('ok', 'indicador_levantado', 'apontando', 'dedo_do_meio')
 OK_MIN_HEIGHT = 0.6          # pulso pelo menos 60% do tronco acima do quadril (peito para cima) para valer como "OK"
 MIN_SAMPLES = 2             # quadros seguidos para virar episódio
 MIN_SAMPLES_BY = {'ok': 4, 'piramide': 3, 'dedo_do_meio': 3, 'mao_na_cintura': 4}
-OK_MIN_SCORE = 0.5          # o círculo precisa estar bem fechado (pontas quase coladas) para valer como OK
+OK_MIN_SCORE = 0.3          # o círculo precisa estar bem fechado (pontas quase coladas) para valer como OK
 WRISTS_APART_OFENSIVO = 0.9  # OK / dedo do meio só valem com o pulso a pelo menos 90% do tronco do outro pulso (mãos unidas ou entrelaçadas não contam)   # gestos ofensivos: exigem mais quadros seguidos (menos falso alarme)
 PYRAMID_MIN_EXT = 7         # de 8 dedos das duas mãos, quantos precisam estar estendidos
 GAP_S = 0.6
@@ -81,6 +81,18 @@ def finger_state(P):
     return out
 
 
+MIDDLE_LONGER = 1.6   # o médio precisa ser 60% mais "esticado" que o mais esticado dos outros três dedos
+
+
+def _middle_far_longer(P):
+    def ratio(mcp, tip):
+        base = _d(P[0], P[mcp])
+        return _d(P[0], P[tip]) / base if base > 1e-6 else 0.0
+    med = ratio(9, 12)
+    others = [ratio(5, 8), ratio(13, 16), ratio(17, 20)]
+    return med >= 2.2 and med >= MIDDLE_LONGER * max(others)
+
+
 def classify_hand(lms, w, h):
     """Rótulos de uma mão só. Devolve lista (pode ser vazia)."""
     P = _hand_pts(lms, w, h)
@@ -100,8 +112,11 @@ def classify_hand(lms, w, h):
         ang = abs(math.degrees(math.atan2(vx, -vy)))  # 0 = para cima
         labels.append("indicador_levantado" if ang <= POINT_UP_DEG else "apontando")
 
-    # só o médio estendido
+    # só o médio estendido (dedos vizinhos dobrados). Vale também quando a mão está de costas para a câmera
+    # e os dedos dobrados parecem meio esticados: nesse caso o médio precisa ser MUITO mais longo que os outros.
     if f["med"] == "est" and f["ind"] == "dob" and f["ane"] == "dob" and f["min"] == "dob":
+        labels.append("dedo_do_meio")
+    elif f["med"] == "est" and _middle_far_longer(P):
         labels.append("dedo_do_meio")
     return labels
 
