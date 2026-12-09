@@ -405,7 +405,14 @@ def analyze_body_language(video_path: str) -> dict:
         lw, rw, tl = p.get("left_wrist"), p.get("right_wrist"), p.get("trunk_len")
         if lw and rw and tl and tl > 1e-6 and math.hypot(lw[0] - rw[0], lw[1] - rw[1]) / tl < gestos_mod.WRISTS_TOGETHER:
             juntas.add(round(p["t"], 2))
-    events = [e for e in hand_events if not (e[1] in gestos_mod.SINGLE_HAND and round(e[0], 2) in juntas)]
+    # gestos que apontam obscenidade (OK, dedo do meio) são mais exigentes: pulsos precisam estar bem afastados
+    juntas_of = set()
+    for p in pose_results:
+        lw, rw, tl = p.get("left_wrist"), p.get("right_wrist"), p.get("trunk_len")
+        if lw and rw and tl and tl > 1e-6 and math.hypot(lw[0] - rw[0], lw[1] - rw[1]) / tl < gestos_mod.WRISTS_APART_OFENSIVO:
+            juntas_of.add(round(p["t"], 2))
+    events = [e for e in hand_events if not (e[1] in gestos_mod.SINGLE_HAND and round(e[0], 2) in juntas)
+              and not (e[1] in ("ok", "dedo_do_meio") and round(e[0], 2) in juntas_of)]
 
     # "OK" só vale com a mão levantada (do peito para cima). Mãos na altura da barriga, como mãos unidas
     # ou mexendo na roupa, são a causa mais comum de falso alarme.
