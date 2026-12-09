@@ -426,7 +426,8 @@ def analyze_body_language(video_path: str) -> dict:
                 levantadas.add(round(p["t"], 2))
     events = [e for e in events if not (e[1] == "ok" and round(e[0], 2) not in levantadas)]
     for p in pose_results:
-        if p.get("mao_na_cintura"):
+        # mãos unidas na frente do corpo (pulsos perto um do outro) não são "mão na cintura"
+        if p.get("mao_na_cintura") and round(p["t"], 2) not in juntas:
             events.append((p["t"], "mao_na_cintura"))
     for f in face_results:
         if gestos_mod.is_wink(f.get("blink_left"), f.get("blink_right")):
